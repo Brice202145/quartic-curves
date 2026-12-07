@@ -297,6 +297,185 @@ return true,
 
 end for;
 
+
+
+
+
+
+
+
+
+
+////////////////////////////////////////////////////////////
+// RECHERCHE D'UN PREMIER QUI SE DECOMPOSE COMPLETEMENT
+////////////////////////////////////////////////////////////
+
+first_split_prime := function(f, d)
+
+    L := SplittingField(f);
+    OL := MaximalOrder(L);
+
+    p := 5;
+
+    while not IsTotallySplit(p, OL) or d mod p eq 0 do
+        p := NextPrime(p);
+    end while;
+
+    return p;
+
+end function;
+
+
+////////////////////////////////////////////////////////////
+// CONSTRUCTION DU DIVISEUR RATIONNEL
+// DE DEGRE ZERO ET D'ORDRE INFINI
+////////////////////////////////////////////////////////////
+
+good_divisor := function(Q)
+
+    ////////////////////////////////////////////////////////
+    // 1. CONSTRUCTION DE LA COURBE C
+    ////////////////////////////////////////////////////////
+
+    P2<x,y,z> := ProjectiveSpace(Rationals(), 2);
+
+    C := Curve(P2, [
+        Numerator(
+            Evaluate(Q, [P2.1/P2.3, P2.2/P2.3])
+            * P2.3^4
+        )
+    ]);
+
+    ////////////////////////////////////////////////////////
+    // 2. INVOLUTION
+    ////////////////////////////////////////////////////////
+
+    phi := iso<C -> C | [x,-y,z], [x,-y,z]>;
+
+    G := AutomorphismGroup(C, [phi]);
+
+    ////////////////////////////////////////////////////////
+    // 3. COURBE QUOTIENT
+    ////////////////////////////////////////////////////////
+
+    D, m1 := CurveQuotient(G);
+
+    points := RationalPoints(D : Bound := 1000);
+
+    ////////////////////////////////////////////////////////
+    // 4. COURBE ELLIPTIQUE
+    ////////////////////////////////////////////////////////
+
+    F, m2 := EllipticCurve(D, points[1]);
+
+    E, m3 := MinimalModel(F);
+
+    O := points[1];
+
+    ////////////////////////////////////////////////////////
+    // 5. EXTENSIONS QUADRATIQUES
+    ////////////////////////////////////////////////////////
+
+    Fields := [
+        QuadraticField(d)
+        : d in [-10,-8,-7,-6,-5,-3,-2,-1,
+                 2,3,5,7,10]
+    ];
+
+    ////////////////////////////////////////////////////////
+    // 6. POINTS RATIONNELS SUR E
+    ////////////////////////////////////////////////////////
+
+    ptsE := RationalPoints(E : Bound := 1000);
+
+    for i in [2..#ptsE] do
+
+        QE := ptsE[i];
+
+        if Order(QE) eq 0 then
+
+            //////////////////////////////////////////////////
+            // 7. RETOUR SUR LA COURBE QUOTIENT
+            //////////////////////////////////////////////////
+
+            QD := Inverse(m3)(QE);
+
+            //////////////////////////////////////////////////
+            // 8. FIBRE DU POINT Q
+            //////////////////////////////////////////////////
+
+            fibreQ := QD @@ m1;
+
+            //////////////////////////////////////////////////
+            // 9. FIBRE DU POINT ORIGINE O
+            //////////////////////////////////////////////////
+
+            fibreO := O @@ m1;
+
+            //////////////////////////////////////////////////
+            // 10. RECHERCHE DES EXTENSIONS DE DEFINITION
+            //////////////////////////////////////////////////
+
+            for K in Fields do
+
+                CK := ChangeRing(C, K);
+
+                fqK := ChangeRing(fibreQ, K);
+                foK := ChangeRing(fibreO, K);
+
+                pointsQ := Points(fqK);
+                pointsO := Points(foK);
+
+                //////////////////////////////////////////////////
+                // 11. VERIFICATION DES FIBRES
+                //////////////////////////////////////////////////
+
+                if #pointsQ eq 2 and #pointsO eq 2 then
+
+                    //////////////////////////////////////////////////
+                    // 12. CONSTRUCTION DU DIVISEUR
+                    //////////////////////////////////////////////////
+
+                    P := pointsQ[1];
+                    Ps := pointsQ[2];
+
+                    P0 := pointsO[1];
+                    P0s := pointsO[2];
+
+                    Delta :=
+                        Divisor(Place(P))
+                        + Divisor(Place(Ps))
+                        - Divisor(Place(P0))
+                        - Divisor(Place(P0s));
+
+                    //////////////////////////////////////////////////
+                    // 13. VERIFICATION DU DEGRE
+                    //////////////////////////////////////////////////
+
+                    if Degree(Delta) eq 0 then
+
+                        print "Point d'ordre infini :", QE;
+                        print "Corps de definition :", K;
+                        print "Diviseur construit :", Delta;
+                        print "Degre du diviseur :", Degree(Delta);
+
+                        return Delta;
+
+                    end if;
+
+                end if;
+
+            end for;
+
+        end if;
+
+    end for;
+
+    return "Aucun diviseur trouve";
+
+end function;
+
+
 end for;
 
 return false,<>;
