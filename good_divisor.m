@@ -46,6 +46,262 @@ for i in [2..#ptsE] do
   return Decomposition(DP);
   end if;
   end for;	
+
+  ////////////////////////////////////////////////////////////////////////
+// FONCTION 1 : TESTER SI UN ELEMENT DE K EST DE LA FORME d*s^2
+// AVEC s RATIONNEL NON NUL
+////////////////////////////////////////////////////////////////////////
+
+function IsQuadraticSquare(b,d)
+
+Q := Rationals();
+
+if b eq 0 then
+return false, _;
+end if;
+
+t := b/d;
+
+if not IsCoercible(Q,t) then
+return false, _;
+end if;
+
+tQ := Q!t;
+
+if not IsSquare(tQ) or tQ eq 0 then
+return false, _;
+end if;
+
+return true, SquareRoot(tQ);
+
+end function;
+
+
+////////////////////////////////////////////////////////////////////////
+// FONCTION 2 : CONSTRUIRE LES DEUX POINTS D'UNE FIBRE
+// DEFINIS SUR K = Q(sqrt(d))
+////////////////////////////////////////////////////////////////////////
+
+function QuadraticFibre(C,a,b,d,K)
+
+ok,s := IsQuadraticSquare(b,d);
+
+if not ok then
+return false, _;
+end if;
+
+CK := ChangeRing(C,K);
+
+alpha := K!s*K.1;
+
+P := CK![K!a,alpha,K!1];
+Pbar := CK![K!a,-alpha,K!1];
+
+return true,<P,Pbar>;
+
+end function;
+
+
+////////////////////////////////////////////////////////////////////////
+// FONCTION 3 : CONSTRUCTION DU DIVISEUR D'ORDRE INFINI
+////////////////////////////////////////////////////////////////////////
+
+function good_divisor(C,D,m1,m2,E,m3,d)
+
+Q := Rationals();
+K<aK> := QuadraticField(d);
+
+// Points rationnels de la courbe quotient
+ptsD := RationalPoints(D : Bound:=1000);
+
+// Points sur C definis sur K
+CK := ChangeRing(C,K);
+ptsCK := Points(CK);
+
+// Changement de corps du morphisme quotient
+DK := ChangeRing(D,K);
+m1K := ChangeRing(m1,K);
+
+////////////////////////////////////////////////////////////////////
+// PARCOURS DES POINTS RATIONNELS DU QUOTIENT
+// LE PREMIER POINT SERA UTILISE COMME ORIGINE
+////////////////////////////////////////////////////////////////////
+
+for i in [1..#ptsD] do
+
+O0 := ptsD[i];
+
+// Elimination des points a l'infini
+if O0[3] eq 0 then
+continue;
+end if;
+
+// Coordonnees affines sur D
+aO := O0[1]/O0[3];
+vO := O0[2]/O0[3];
+
+// Recherche de la fibre de O0 sur C_K
+// La condition est verifiee par enumeration des points
+
+foundO := false;
+
+for P0 in ptsCK do
+
+if P0[3] eq 0 then
+continue;
+end if;
+
+// Coordonnees affines
+x0 := P0[1]/P0[3];
+y0 := P0[2]/P0[3];
+
+// Les coordonnees x0 et y0^2 doivent etre rationnelles
+if not IsCoercible(Q,x0) then
+continue;
+end if;
+
+if not IsCoercible(Q,y0^2) then
+continue;
+end if;
+
+if y0 eq 0 then
+continue;
+end if;
+
+// La coordonnee y doit etre non rationnelle
+if IsCoercible(Q,y0) then
+continue;
+end if;
+
+// Construction du conjugue
+P0bar := CK![x0,-y0,1];
+
+// Verification de la fibre quotient
+if m1K(P0) ne DK!O0 then
+continue;
+end if;
+
+if m1K(P0bar) ne DK!O0 then
+continue;
+end if;
+
+foundO := true;
+break;
+
+end for;
+
+if not foundO then
+continue;
+end if;
+
+//////////////////////////////////////////////////////////////////
+// TRANSPORT DE O0 SUR LE MODELE ELLIPTIQUE MINIMAL
+//////////////////////////////////////////////////////////////////
+
+OF := m2(O0);
+OE := OF @@ m3;
+
+//////////////////////////////////////////////////////////////////
+// RECHERCHE D'UN SECOND POINT Q0
+//////////////////////////////////////////////////////////////////
+
+for j in [1..#ptsD] do
+
+if i eq j then
+continue;
+end if;
+
+Q0 := ptsD[j];
+
+if Q0[3] eq 0 then
+continue;
+end if;
+
+QF := m2(Q0);
+QE := QF @@ m3;
+
+// Condition de non-torsion
+if Order(QE-OE) ne 0 then
+continue;
+end if;
+
+//////////////////////////////////////////////////////////////////
+// RECHERCHE DE LA FIBRE DE Q0 SUR C_K
+//////////////////////////////////////////////////////////////////
+
+foundQ := false;
+
+for P in ptsCK do
+
+if P[3] eq 0 then
+continue;
+end if;
+
+xP := P[1]/P[3];
+yP := P[2]/P[3];
+
+if not IsCoercible(Q,xP) then
+continue;
+end if;
+
+if not IsCoercible(Q,yP^2) then
+continue;
+end if;
+
+if yP eq 0 then
+continue;
+end if;
+
+if IsCoercible(Q,yP) then
+continue;
+end if;
+
+Pbar := CK![xP,-yP,1];
+
+// Verification que P et Pbar appartiennent
+// a la fibre de Q0
+
+if m1K(P) ne DK!Q0 then
+continue;
+end if;
+
+if m1K(Pbar) ne DK!Q0 then
+continue;
+end if;
+
+foundQ := true;
+break;
+
+end for;
+
+if not foundQ then
+continue;
+end if;
+
+//////////////////////////////////////////////////////////////////
+// CONSTRUCTION DU DIVISEUR
+//////////////////////////////////////////////////////////////////
+
+Delta :=
+Divisor(P)
++ Divisor(Pbar)
+- Divisor(P0)
+- Divisor(P0bar);
+
+//////////////////////////////////////////////////////////////////
+// RETOUR DU RESULTAT
+//////////////////////////////////////////////////////////////////
+
+return true,
+<Delta,P,Pbar,P0,P0bar,Q0,O0,QE,OE>;
+
+end for;
+
+end for;
+
+return false,<>;
+
+end function;
 		end if;
 	end for;
         end if;
