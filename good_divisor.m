@@ -447,6 +447,14 @@ good_divisor := function(Q)
                         + Divisor(Place(Ps))
                         - Divisor(Place(P0))
                         - Divisor(Place(P0s));
+			// Construction de la jacobienne
+                      J := Jacobian(C);
+
+                  // Calcul de la classe du diviseur
+                     clDelta := J ! Delta;
+
+                      print "Classe du diviseur :";
+                      clDelta;
 
                     //////////////////////////////////////////////////
                     // 13. VERIFICATION DU DEGRE
