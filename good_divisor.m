@@ -404,7 +404,8 @@ good_divisor := function(Q)
             // 8. FIBRE DU POINT Q
             //////////////////////////////////////////////////
 
-            fibreQ := QD @@ m1;
+             fp:= QD @@ m2;
+			fibreQ:=fp @@ m1;
 
             //////////////////////////////////////////////////
             // 9. FIBRE DU POINT ORIGINE O
@@ -483,7 +484,9 @@ good_divisor := function(Q)
 
 end function;
 
-
+#####  Q<x,y> := PolynomialRing(Rationals(), 2);
+Q:=6*x^4 - x^2*y^2 + 2*x^2 - 2*x*y^2 + 4*x + y^4 -3*y^2 + 2;
+ good_divisor(Q);
 end for;
 
 return false,<>;
